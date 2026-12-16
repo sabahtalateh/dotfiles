@@ -179,21 +179,28 @@ https://code.visualstudio.com
 <img src="./images/xcode-shortcuts.png" width="700"/>
 
 
-## Karabiner
+## Переназначение клавиш
 
-https://karabiner-elements.pqrs.org
+`Caps Lock` → `Esc` настраивается встроенными средствами macOS: `System Settings → Keyboard → Keyboard Shortcuts… → Modifier Keys`, там напротив `Caps Lock` выбрать `Escape`. Замена работает в одну сторону: `Esc` остаётся `Esc`, а `Caps Lock` пропадает.
 
-Инструмент для настройки кастомных сочетаний клавиш, например комбинации `Cmd+h/j/k/l` можно назначить на действия `Вверх/Вниз/Влево/Вправо`.
+<img src="./images/caps2esc.png" width="700"/>
 
-После установки запустим `Karabiner-Elements` хотя бы раз (он попросит разрешения в `System Settings → Privacy & Security → Input Monitoring` и создаст папку конфига), затем накатим настройки скриптом.
+Замена `§` ↔ `` ` `` (клавиша слева от `1` и клавиша слева от `Z` на неамериканских клавиатурах) делается встроенной командой `hidutil`. Чтобы замена работала после перезагрузки, она запускается через LaunchAgent при каждом входе в систему:
 
 ```
-./link_karabiner.sh
+./link_keyswap.sh
 ```
 
-Скрипт берёт правила из папки [karabiner](./karabiner) и вживляет их в текущий (выбранный) профиль `~/.config/karabiner/karabiner.json`:
+Скрипт копирует [launchagents/local.dotfiles.keyswap.plist](./launchagents/local.dotfiles.keyswap.plist) в `~/Library/LaunchAgents` и регистрирует его в `launchctl` (`launchctl bootstrap`): замена включается сразу и потом при каждом входе в систему.
 
-- `simple.json` → простые замены (`Caps` ↔ `Esc`, значок параграфа под `Esc` → тильда; последнее нужно только на неамериканских клавиатурах)
-- остальные файлы → сложные замены (`Cmd+Space`→`Cmd+Shift`, `Ctrl/RightCmd + HJKL`→стрелки, пробел как `Shift` при удержании)
+Коды клавиш для `hidutil` взяты из таблицы в [Apple TN2450: Remapping Keys in macOS](https://developer.apple.com/library/archive/technotes/tn2450/_index.html). Код из таблицы дописывается к `0x7000000`, например у `` ` `` код `0x35`, получается `0x700000035`.
 
-Скрипт идемпотентен (можно запускать повторно), делает бэкап в `karabiner.json.bkp` и не трогает другие профили и настройки устройств. Karabiner перечитает конфиг автоматически.
+Как убрать замену:
+
+```
+launchctl bootout gui/$(id -u)/local.dotfiles.keyswap
+rm ~/Library/LaunchAgents/local.dotfiles.keyswap.plist
+hidutil property --set '{"UserKeyMapping":[]}'
+```
+
+Karabiner больше не используется, старая инструкция: [DEPRECATED.MD](./DEPRECATED.MD).
